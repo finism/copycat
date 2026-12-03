@@ -1,10 +1,5 @@
-"""Encapsulation du bot Discord dans un thread dédié.
-
-discord.py a besoin d'une boucle asyncio, alors que l'UI tourne dans le
-mainloop Tk, bloquant. Le bot vit donc dans un thread séparé avec sa propre
-boucle ; l'UI lui soumet des coroutines via ``run_coro`` et reçoit ses
-nouvelles par le ``LoggerBridge``.
-"""
+# discord.py a besoin de sa boucle asyncio et Tk bloque dans son mainloop :
+# le bot tourne donc dans son propre thread.
 
 from __future__ import annotations
 
@@ -21,8 +16,6 @@ T = TypeVar("T")
 
 
 class BotClient:
-    """Un ``discord.Client`` exécuté dans un thread dédié."""
-
     def __init__(self, bridge: LoggerBridge) -> None:
         self.bridge = bridge
         self.client: Optional[discord.Client] = None
@@ -36,16 +29,13 @@ class BotClient:
 
     @property
     def is_running(self) -> bool:
-        """Vrai tant que le thread du bot vit (connexion en cours incluse)."""
         return self._thread is not None and self._thread.is_alive()
 
     @property
     def guilds(self) -> list[discord.Guild]:
         return list(self.client.guilds) if self.client else []
 
-    # --- Cycle de vie ----------------------------------------------------
     def start(self, token: str) -> None:
-        """Lance la connexion du bot dans un nouveau thread."""
         if self.is_running:
             self.bridge.log("Le bot est déjà démarré.", "warning")
             return
@@ -55,18 +45,15 @@ class BotClient:
         self._thread.start()
 
     def stop(self) -> None:
-        """Demande la déconnexion ; le thread se termine ensuite de lui-même."""
         if self.client and self._loop and not self._loop.is_closed():
             asyncio.run_coroutine_threadsafe(self.client.close(), self._loop)
 
     def run_coro(self, coro: Coroutine[object, object, T]) -> "Future[T]":
-        """Planifie une coroutine sur la boucle du bot, depuis le thread UI."""
         if not self._loop or self._loop.is_closed():
             coro.close()
             raise RuntimeError("Le bot n'est pas démarré.")
         return asyncio.run_coroutine_threadsafe(coro, self._loop)
 
-    # --- Thread du bot ---------------------------------------------------
     def _run(self, token: str) -> None:
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)

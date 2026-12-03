@@ -1,9 +1,5 @@
-"""Import/reconstruction d'un serveur Discord à partir d'un export JSON.
-
-Chaque objet (rôle, salon, émoji…) gère ses erreurs individuellement : un
-échec ponctuel (rate limit, permission manquante, nom dupliqué) est
-journalisé sans interrompre le reste de l'import.
-"""
+# Un échec sur un élément (rate limit, permission, nom en double) est journalisé
+# sans arrêter le reste de l'import.
 
 from __future__ import annotations
 
@@ -25,7 +21,6 @@ Overwrites = dict[discord.Role, discord.PermissionOverwrite]
 
 
 def load_export(path: Path) -> GuildExportData:
-    """Charge et valide un fichier JSON d'export."""
     with path.open("r", encoding="utf-8") as f:
         return GuildExportData.from_dict(json.load(f))
 
@@ -35,8 +30,7 @@ async def import_guild(
     target_guild: discord.Guild,
     bridge: LoggerBridge,
 ) -> None:
-    """Reconstruit ``data`` dans ``target_guild``."""
-    bridge.log(f"Début de l'import vers « {target_guild.name} »…")
+    bridge.log(f"Début de l'import vers « {target_guild.name} »...")
     bridge.progress(0.0)
 
     await _apply_identity(data, target_guild, bridge)
@@ -56,13 +50,11 @@ async def import_guild(
     bridge.log("Import terminé.", "success")
 
 
-# --- Étapes ---------------------------------------------------------------
 async def _throttle() -> None:
     await asyncio.sleep(IMPORT_THROTTLE_SECONDS)
 
 
 def _build_overwrites(saved: list[OverwriteData], role_map: RoleMap) -> Overwrites:
-    """Reconstruit les overwrites Discord ; les rôles introuvables sont ignorés."""
     return {
         role_map[ow.role_name]: discord.PermissionOverwrite.from_pair(
             discord.Permissions(ow.allow), discord.Permissions(ow.deny)
@@ -73,11 +65,8 @@ def _build_overwrites(saved: list[OverwriteData], role_map: RoleMap) -> Overwrit
 
 
 async def _apply_identity(data: GuildExportData, guild: discord.Guild, bridge: LoggerBridge) -> None:
-    """Applique nom, icône et bannière.
-
-    Trois appels distincts plutôt qu'un seul ``edit()`` : l'échec de l'un
-    (ex. bannière refusée faute de boost) ne bloque pas les deux autres.
-    """
+    # trois appels séparés : si la bannière est refusée (pas assez de boosts),
+    # le nom et l'icône passent quand même
     try:
         await guild.edit(name=data.guild_name, reason=REASON)
         bridge.log(f"Nom du serveur appliqué : {data.guild_name}", "success")
@@ -105,13 +94,9 @@ async def _apply_identity(data: GuildExportData, guild: discord.Guild, bridge: L
 
 
 async def _create_roles(data: GuildExportData, guild: discord.Guild, bridge: LoggerBridge) -> RoleMap:
-    """Recrée les rôles, du plus haut au plus bas.
-
-    Discord insère chaque nouveau rôle juste EN DESSOUS du dernier rôle créé
-    par le bot : créer en position décroissante reproduit donc directement
-    la hiérarchie d'origine.
-    """
-    bridge.log("Recréation des rôles…")
+    # Discord place chaque nouveau rôle sous le dernier créé par le bot :
+    # en partant du plus haut, la hiérarchie est reproduite telle quelle
+    bridge.log("Recréation des rôles...")
     role_map: RoleMap = {}
     for role_data in sorted(data.roles, key=lambda r: r.position, reverse=True):
         permissions = discord.Permissions(role_data.permissions)
@@ -140,12 +125,8 @@ async def _create_roles(data: GuildExportData, guild: discord.Guild, bridge: Log
 async def _fix_role_order(
     data: GuildExportData, guild: discord.Guild, role_map: RoleMap, bridge: LoggerBridge
 ) -> None:
-    """Filet de sécurité : ne réordonne les rôles que si un décalage est détecté.
-
-    Cas typiques : rôle recréé après un échec réseau, ou rôle déjà présent
-    sur le serveur cible. ``edit_role_positions`` attend un ordre ASCENDANT
-    (position 1 = le plus bas).
-    """
+    # seulement si l'ordre est faux (rôle recréé après une erreur, rôle déjà présent).
+    # edit_role_positions veut l'ordre croissant (1 = le plus bas).
     expected = [
         role_map[r.name]
         for r in sorted(data.roles, key=lambda r: r.position)
@@ -153,7 +134,7 @@ async def _fix_role_order(
     ]
     if not expected or sorted(expected, key=lambda role: role.position) == expected:
         return
-    bridge.log("Ajustement fin de l'ordre des rôles…")
+    bridge.log("Ajustement fin de l'ordre des rôles...")
     try:
         await guild.edit_role_positions(
             positions={role: index + 1 for index, role in enumerate(expected)}
@@ -165,7 +146,7 @@ async def _fix_role_order(
 async def _create_categories(
     data: GuildExportData, guild: discord.Guild, role_map: RoleMap, bridge: LoggerBridge
 ) -> CategoryMap:
-    bridge.log("Recréation des catégories…")
+    bridge.log("Recréation des catégories...")
     category_map: CategoryMap = {}
     for cat in sorted(data.categories, key=lambda c: c.position):
         try:
@@ -188,7 +169,6 @@ async def _create_channel(
     overwrites: Overwrites,
     bridge: LoggerBridge,
 ) -> bool:
-    """Crée un salon selon son type. Retourne False si le type est inconnu."""
     common = dict(name=ch.name, category=category, overwrites=overwrites, reason=REASON)
 
     if ch.type == "text":
@@ -221,7 +201,7 @@ async def _create_channels(
     category_map: CategoryMap,
     bridge: LoggerBridge,
 ) -> None:
-    bridge.log("Recréation des salons…")
+    bridge.log("Recréation des salons...")
     channels = sorted(data.channels, key=lambda c: c.position)
     for index, ch in enumerate(channels, start=1):
         category = category_map.get(ch.category_name) if ch.category_name else None
@@ -240,7 +220,7 @@ async def _create_channels(
 async def _create_emojis(data: GuildExportData, guild: discord.Guild, bridge: LoggerBridge) -> None:
     if not data.emojis:
         return
-    bridge.log("Recréation des émojis personnalisés…")
+    bridge.log("Recréation des émojis personnalisés...")
     for index, emoji in enumerate(data.emojis, start=1):
         try:
             await guild.create_custom_emoji(

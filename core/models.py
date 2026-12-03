@@ -1,10 +1,3 @@
-"""Structures de données typées représentant un serveur Discord exporté.
-
-Toutes les classes sont des ``dataclasses`` sérialisables en JSON via
-``dataclasses.asdict``. Elles servent à la fois pour l'export (écriture)
-et pour l'import (lecture + reconstruction).
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -13,12 +6,8 @@ from typing import Any, Optional
 
 @dataclass
 class OverwriteData:
-    """Représente une permission overwrite appliquée à un rôle sur un salon.
-
-    Seuls les overwrites de type "role" sont sauvegardés : les overwrites
-    "membre" n'ont pas de sens lors d'un clonage vers un autre serveur
-    (les membres ne correspondent pas forcément).
-    """
+    # seulement les overwrites de rôles : les membres ne sont pas les mêmes
+    # sur l'autre serveur
 
     role_name: str
     allow: int
@@ -27,8 +16,6 @@ class OverwriteData:
 
 @dataclass
 class RoleData:
-    """Représente un rôle du serveur avec ses permissions et sa couleur."""
-
     name: str
     color: int
     hoist: bool
@@ -40,8 +27,6 @@ class RoleData:
 
 @dataclass
 class ChannelData:
-    """Représente un salon (texte, vocal, forum ou stage)."""
-
     name: str
     type: str  # "text" | "voice" | "forum" | "stage"
     position: int
@@ -59,8 +44,6 @@ class ChannelData:
 
 @dataclass
 class CategoryData:
-    """Représente une catégorie et ses overwrites de permissions."""
-
     name: str
     position: int
     overwrites: list[OverwriteData] = field(default_factory=list)
@@ -68,8 +51,6 @@ class CategoryData:
 
 @dataclass
 class EmojiData:
-    """Représente un émoji personnalisé, image encodée en base64."""
-
     name: str
     animated: bool
     image_base64: str
@@ -77,8 +58,6 @@ class EmojiData:
 
 @dataclass
 class GuildExportData:
-    """Racine du fichier JSON exporté : contient tout le serveur."""
-
     schema_version: int
     guild_name: str
     exported_at: str
@@ -91,7 +70,6 @@ class GuildExportData:
 
     @staticmethod
     def from_dict(data: dict[str, Any]) -> "GuildExportData":
-        """Reconstruit l'objet à partir d'un dictionnaire JSON chargé."""
         return GuildExportData(
             schema_version=data.get("schema_version", 1),
             guild_name=data["guild_name"],

@@ -1,13 +1,3 @@
-"""Fenêtre principale : une console, pas un dashboard.
-
-À gauche, une colonne fixe (connexion, serveurs, commandes). À droite, le
-terminal : le journal occupe tout l'espace, avec en pied une ligne de prompt
-(état courant + curseur clignotant) et une barre de progression ASCII.
-
-Le bot tourne dans un autre thread : l'UI ne lit son état que par les
-événements du ``LoggerBridge``, consommés dans ``_poll_bridge``.
-"""
-
 from __future__ import annotations
 
 import re
@@ -67,13 +57,11 @@ _INVALID_FILENAME_CHARS = re.compile(r'[\\/:*?"<>|]')
 
 
 def _rule(parent: ctk.CTkBaseClass, vertical: bool = False) -> tk.Frame:
-    """Filet de séparation d'un pixel (Frame Tk brut : net à toutes les échelles)."""
     size = {"width": 1} if vertical else {"height": 1}
     return tk.Frame(parent, bg=C["border"], bd=0, highlightthickness=0, **size)
 
 
 def _caption(parent: ctk.CTkBaseClass, text: str) -> ctk.CTkLabel:
-    """Titre d'étape. Retourné pour pouvoir surligner l'étape en cours."""
     label = ctk.CTkLabel(
         parent, text=text, font=font(10, "bold"), text_color=C["text_faint"], anchor="w"
     )
@@ -82,8 +70,7 @@ def _caption(parent: ctk.CTkBaseClass, text: str) -> ctk.CTkLabel:
 
 
 def _short(name: str) -> str:
-    """Tronque un nom de serveur pour qu'il tienne dans la colonne."""
-    return name if len(name) <= MAX_NAME_CHARS else name[: MAX_NAME_CHARS - 1] + "…"
+    return name if len(name) <= MAX_NAME_CHARS else name[: MAX_NAME_CHARS - 1] + "..."
 
 
 def _link_button(
@@ -96,8 +83,6 @@ def _link_button(
 
 
 class MainWindow(ctk.CTk):
-    """Fenêtre principale de l'application."""
-
     def __init__(self) -> None:
         super().__init__()
 
@@ -138,9 +123,6 @@ class MainWindow(ctk.CTk):
     def _schedule(self, key: str, delay_ms: int, callback: Callable[[], None]) -> None:
         self._after_ids[key] = self.after(delay_ms, callback)
 
-    # ------------------------------------------------------------------
-    # Construction de l'interface
-    # ------------------------------------------------------------------
     def _build_layout(self) -> None:
         self.grid_columnconfigure(2, weight=1)
         self.grid_rowconfigure(0, weight=1)
@@ -155,7 +137,6 @@ class MainWindow(ctk.CTk):
         self._build_sidebar(sidebar)
         self._build_terminal(terminal)
 
-    # -- Colonne de gauche ------------------------------------------------
     def _build_sidebar(self, sidebar: ctk.CTkFrame) -> None:
         content = ctk.CTkFrame(sidebar, fg_color="transparent")
         content.pack(fill="both", expand=True, padx=18, pady=(18, 14))
@@ -288,7 +269,6 @@ class MainWindow(ctk.CTk):
         )
         self.status_detail.pack(fill="x")
 
-    # -- Zone principale : terminal ---------------------------------------
     def _build_terminal(self, panel: ctk.CTkFrame) -> None:
         panel.grid_rowconfigure(2, weight=1)
         panel.grid_columnconfigure(0, weight=1)
@@ -339,11 +319,7 @@ class MainWindow(ctk.CTk):
             self.log_box.tag_config(f"tag_{level}", foreground=tag_color)
             self.log_box.tag_config(f"msg_{level}", foreground=message_color)
 
-    # ------------------------------------------------------------------
-    # Journal, prompt, progression
-    # ------------------------------------------------------------------
     def _write_log(self, *segments: tuple[str, str]) -> None:
-        """Ajoute au journal une suite de segments ``(texte, tag de couleur)``."""
         self.log_box.configure(state="normal")
         for text, tag in segments:
             self.log_box.insert("end", text, tag)
@@ -398,11 +374,7 @@ class MainWindow(ctk.CTk):
             text_color=C["accent"] if self._busy or value >= 1.0 else C["text_faint"],
         )
 
-    # ------------------------------------------------------------------
-    # État des contrôles
-    # ------------------------------------------------------------------
     def _refresh_controls(self) -> None:
-        """Aligne tous les widgets sur l'état courant (connexion + tâche en cours)."""
         state = self._conn_state
         can_act = state == ONLINE and not self._busy
         action_state = "normal" if can_act else "disabled"
@@ -416,9 +388,9 @@ class MainWindow(ctk.CTk):
 
         button_text = {
             OFFLINE: "connecter",
-            CONNECTING: "connexion…",
+            CONNECTING: "connexion...",
             ONLINE: "déconnecter",
-            DISCONNECTING: "déconnexion…",
+            DISCONNECTING: "déconnexion...",
         }[state]
         button_style = primary_button_style() if state in (OFFLINE, CONNECTING) else outline_button_style()
         self.connect_btn.configure(
@@ -429,9 +401,9 @@ class MainWindow(ctk.CTk):
 
         status_text, status_color = {
             OFFLINE: ("● hors ligne", C["text_faint"]),
-            CONNECTING: ("● connexion…", C["warning"]),
+            CONNECTING: ("● connexion...", C["warning"]),
             ONLINE: ("● en ligne", C["success"]),
-            DISCONNECTING: ("● déconnexion…", C["warning"]),
+            DISCONNECTING: ("● déconnexion...", C["warning"]),
         }[state]
         self.status_label.configure(text=status_text, text_color=status_color)
 
@@ -450,13 +422,11 @@ class MainWindow(ctk.CTk):
         self.reveal_btn.configure(text="masquer" if hidden else "afficher")
 
     def _idle_prompt(self) -> str:
-        """Ce que l'utilisateur doit faire maintenant, affiché quand rien ne tourne."""
         if self._conn_state == ONLINE:
-            return "prêt — choisissez source et cible, puis une commande"
-        return "étape 1 — collez le token du bot, puis « connecter »"
+            return "prêt : choisissez source et cible, puis une commande"
+        return "étape 1 : collez le token du bot, puis « connecter »"
 
     def _refresh_command_hints(self) -> None:
-        """Décrit chaque commande avec les serveurs réellement sélectionnés."""
         source = self._guilds_by_label.get(self.source_menu.get())
         target = self._guilds_by_label.get(self.target_menu.get())
         source_name = _short(source.name) if source else "la source"
@@ -466,7 +436,6 @@ class MainWindow(ctk.CTk):
         self.clear_hint.configure(text=f"efface tout dans {target_name}")
 
     def _set_guilds(self, guilds: list[discord.Guild]) -> None:
-        """Remplit les deux menus en conservant la sélection quand c'est possible."""
         names = [g.name for g in guilds]
         self._guilds_by_label = {
             # Deux serveurs homonymes sont distingués par la fin de leur ID.
@@ -490,14 +459,11 @@ class MainWindow(ctk.CTk):
             messagebox.showwarning(APP_NAME, f"Sélectionnez un serveur {role} valide.")
         return guild
 
-    # ------------------------------------------------------------------
-    # Actions utilisateur
-    # ------------------------------------------------------------------
     def on_connect_clicked(self) -> None:
         if self._conn_state == ONLINE:
             self._conn_state = DISCONNECTING
             self._refresh_controls()
-            self._set_prompt("déconnexion…")
+            self._set_prompt("déconnexion...")
             self.bot.stop()
             return
         if self._conn_state != OFFLINE:
@@ -514,8 +480,8 @@ class MainWindow(ctk.CTk):
 
         self._conn_state = CONNECTING
         self._refresh_controls()
-        self._set_prompt("connexion à discord…")
-        self._log("Connexion au bot Discord en cours…")
+        self._set_prompt("connexion à discord...")
+        self._log("Connexion au bot Discord en cours...")
         self.bot.start(token)
 
     def on_refresh_guilds_clicked(self) -> None:
@@ -530,7 +496,7 @@ class MainWindow(ctk.CTk):
             return
 
         path_str = filedialog.asksaveasfilename(
-            title="Enregistrer l'export sous…",
+            title="Enregistrer l'export sous...",
             initialdir=str(BACKUPS_DIR),
             initialfile=_INVALID_FILENAME_CHARS.sub("_", f"{guild.name}_export.json"),
             defaultextension=".json",
@@ -541,7 +507,7 @@ class MainWindow(ctk.CTk):
 
         self._run_task(
             "export",
-            f"export de « {guild.name} »…",
+            f"export de « {guild.name} »...",
             export_guild(guild, Path(path_str), self.bridge),
         )
 
@@ -577,7 +543,7 @@ class MainWindow(ctk.CTk):
 
         self._run_task(
             "import",
-            f"import vers « {target.name} »…",
+            f"import vers « {target.name} »...",
             import_guild(data, target, self.bridge),
         )
 
@@ -606,12 +572,11 @@ class MainWindow(ctk.CTk):
 
         self._run_task(
             "nettoyage",
-            f"nettoyage de « {target.name} »…",
+            f"nettoyage de « {target.name} »...",
             clear_guild(target, self.bridge),
         )
 
     def _run_task(self, name: str, prompt: str, coro: Coroutine) -> None:
-        """Lance ``coro`` sur le thread du bot ; sa fin revient par ``TASK_DONE``."""
         try:
             future = self.bot.run_coro(coro)
         except RuntimeError as exc:
@@ -626,9 +591,6 @@ class MainWindow(ctk.CTk):
             lambda f: self.bridge.task_done(name, None if f.cancelled() else f.exception())
         )
 
-    # ------------------------------------------------------------------
-    # Événements venus du thread du bot
-    # ------------------------------------------------------------------
     def _poll_bridge(self) -> None:
         handlers: dict[EventKind, Callable[[BridgeEvent], None]] = {
             EventKind.LOG: lambda e: self._log(e.message, e.level, e.timestamp),

@@ -1,5 +1,3 @@
-"""Export complet d'un serveur Discord vers un fichier JSON."""
-
 from __future__ import annotations
 
 import base64
@@ -28,7 +26,6 @@ def _by_position(items: list) -> list:
 
 
 def _role_overwrites(overwrites: dict) -> list[OverwriteData]:
-    """Ne conserve que les overwrites appliqués à des rôles (pas à des membres)."""
     result: list[OverwriteData] = []
     for target, overwrite in overwrites.items():
         if isinstance(target, discord.Role):
@@ -38,7 +35,6 @@ def _role_overwrites(overwrites: dict) -> list[OverwriteData]:
 
 
 def _channel_data(channel: Any, kind: str, **specifics: Any) -> ChannelData:
-    """Construit un ``ChannelData`` : champs communs + ceux propres au type."""
     return ChannelData(
         name=channel.name,
         type=kind,
@@ -50,7 +46,6 @@ def _channel_data(channel: Any, kind: str, **specifics: Any) -> ChannelData:
 
 
 async def _read_image(asset: Optional[discord.Asset], label: str, bridge: LoggerBridge) -> Optional[str]:
-    """Télécharge une image du serveur et la retourne en base64 (None si absente)."""
     if asset is None:
         return None
     try:
@@ -66,8 +61,7 @@ async def export_guild(
     bridge: LoggerBridge,
     include_emojis: bool = True,
 ) -> GuildExportData:
-    """Exporte ``guild`` vers le fichier JSON ``output_path`` et retourne les données."""
-    bridge.log(f"Début de l'export du serveur « {guild.name} »…")
+    bridge.log(f"Début de l'export du serveur « {guild.name} »...")
     bridge.progress(0.0)
 
     export = GuildExportData(
@@ -76,12 +70,12 @@ async def export_guild(
         exported_at=datetime.now(timezone.utc).isoformat(),
     )
 
-    bridge.log("Export de l'icône et de la bannière…")
+    bridge.log("Export de l'icône et de la bannière...")
     export.icon_base64 = await _read_image(guild.icon, "l'icône", bridge)
     export.banner_base64 = await _read_image(guild.banner, "la bannière", bridge)
     bridge.progress(0.05)
 
-    bridge.log("Export des rôles…")
+    bridge.log("Export des rôles...")
     export.roles = [
         RoleData(
             name=role.name,
@@ -96,14 +90,14 @@ async def export_guild(
     ]
     bridge.progress(0.15)
 
-    bridge.log("Export des catégories…")
+    bridge.log("Export des catégories...")
     export.categories = [
         CategoryData(category.name, category.position, _role_overwrites(category.overwrites))
         for category in _by_position(guild.categories)
     ]
     bridge.progress(0.30)
 
-    bridge.log("Export des salons texte…")
+    bridge.log("Export des salons texte...")
     for channel in _by_position(guild.text_channels):
         export.channels.append(
             _channel_data(
@@ -116,7 +110,7 @@ async def export_guild(
         )
     bridge.progress(0.45)
 
-    bridge.log("Export des salons vocaux…")
+    bridge.log("Export des salons vocaux...")
     for channel in _by_position(guild.voice_channels):
         export.channels.append(
             _channel_data(
@@ -129,7 +123,7 @@ async def export_guild(
         )
     bridge.progress(0.55)
 
-    bridge.log("Export des forums…")
+    bridge.log("Export des forums...")
     for channel in _by_position(guild.forums):
         export.channels.append(
             _channel_data(
@@ -142,13 +136,13 @@ async def export_guild(
         )
     bridge.progress(0.65)
 
-    bridge.log("Export des salons de conférence (stages)…")
+    bridge.log("Export des salons de conférence (stages)...")
     for channel in _by_position(guild.stage_channels):
         export.channels.append(_channel_data(channel, "stage", topic=channel.topic))
     bridge.progress(0.75)
 
     if include_emojis:
-        bridge.log("Export des émojis personnalisés…")
+        bridge.log("Export des émojis personnalisés...")
         for emoji in guild.emojis:
             try:
                 image = base64.b64encode(await emoji.read()).decode("ascii")

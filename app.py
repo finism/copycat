@@ -1,9 +1,3 @@
-"""Point d'entrée de l'application Discord Server Cloner.
-
-Lance l'interface graphique CustomTkinter. Compatible PyInstaller
-(voir README.md pour la commande de compilation en .exe Windows).
-"""
-
 from __future__ import annotations
 
 from ui.main_window import MainWindow

@@ -1,10 +1,3 @@
-"""Système de design : un terminal à phosphore vert, pas un dashboard.
-
-Une seule police (monospace) partout, angles francs, aucun dégradé, aucun
-emoji. Un seul accent — le vert — qui sert aussi de couleur de succès,
-comme dans un vrai terminal. L'icône (assets/icon.png) reprend cette teinte.
-"""
-
 from __future__ import annotations
 
 import customtkinter as ctk
@@ -36,7 +29,6 @@ def font(size: int = 12, weight: str = "normal") -> ctk.CTkFont:
     return ctk.CTkFont(family=FONT_MONO, size=size, weight=weight)
 
 
-# --- Styles de widgets réutilisables (à passer en **kwargs) ---------------
 def entry_style() -> dict:
     return dict(
         fg_color=C["surface"],
@@ -69,7 +61,6 @@ def menu_style() -> dict:
 
 
 def primary_button_style() -> dict:
-    """Bouton plein, réservé à l'action principale (connexion)."""
     return dict(
         fg_color=C["accent"],
         hover_color=C["accent_hover"],
@@ -80,7 +71,6 @@ def primary_button_style() -> dict:
 
 
 def outline_button_style() -> dict:
-    """Bouton discret au contour fin (déconnexion)."""
     return dict(
         fg_color=C["bg"],
         hover_color=C["surface"],
@@ -92,7 +82,6 @@ def outline_button_style() -> dict:
 
 
 def link_button_style() -> dict:
-    """Bouton-texte sans fond, façon lien ou ligne de commande."""
     return dict(
         fg_color="transparent",
         hover_color=C["surface"],

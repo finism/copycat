@@ -1,8 +1,4 @@
-"""Suppression complète du contenu d'un serveur Discord (salons, rôles, émojis).
-
-Sert à préparer un serveur déjà configuré à recevoir un import propre.
-Opération irréversible : la confirmation utilisateur est gérée côté UI.
-"""
+# Irréversible : la confirmation est demandée par l'UI.
 
 from __future__ import annotations
 
@@ -23,8 +19,7 @@ async def _delete_all(
     progress_start: float,
     progress_span: float,
 ) -> None:
-    """Supprime ``items`` un par un ; un échec est journalisé sans tout arrêter."""
-    bridge.log(f"Suppression : {len(items)} {label}(s)…")
+    bridge.log(f"Suppression : {len(items)} {label}(s)...")
     for index, item in enumerate(items, start=1):
         try:
             await item.delete(reason=REASON)
@@ -36,8 +31,7 @@ async def _delete_all(
 
 
 async def clear_guild(guild: discord.Guild, bridge: LoggerBridge) -> None:
-    """Supprime tous les salons, rôles (hors @everyone) et émojis de ``guild``."""
-    bridge.log(f"Nettoyage du serveur « {guild.name} » en cours…")
+    bridge.log(f"Nettoyage du serveur « {guild.name} » en cours...")
     bridge.progress(0.0)
 
     # Les salons d'abord, les catégories ensuite : Discord peut refuser de
